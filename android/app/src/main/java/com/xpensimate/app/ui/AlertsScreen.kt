@@ -77,7 +77,8 @@ private fun AlertRow(alert: BudgetAlert, onClick: (() -> Unit)?) {
     ) {
         Icon(if (exceeded) Icons.Filled.Error else Icons.Filled.Warning, contentDescription = null, tint = color)
         Column(Modifier.weight(1f)) {
-            val percent = (alert.spent / alert.monthlyLimit * 100).roundToInt()
+            // Masked with the figures: next to a visible limit, the percentage gives the amount away.
+            val percent = if (HideFigures.on) "••" else (alert.spent / alert.monthlyLimit * 100).roundToInt().toString()
             Text(when {
                 alert.level == "BEHIND" -> "Behind on savings: $percent% of the target"
                 alert.level == "SHORT" -> "${java.time.YearMonth.parse(alert.month).title()} savings finished short"
@@ -86,7 +87,7 @@ private fun AlertRow(alert: BudgetAlert, onClick: (() -> Unit)?) {
             },
                 style = MaterialTheme.typography.bodyLarge)
             Text(
-                "${alert.spent.money()}${if (saving) " moved" else ""} of ${alert.monthlyLimit.money()} · " +
+                "${alert.spent.money()}${if (saving) " moved" else ""} of ${alert.monthlyLimit.budgetMoney()} · " +
                     parseInstant(alert.createdAt).atZone(zone).format(alertTime),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
