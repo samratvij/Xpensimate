@@ -43,6 +43,8 @@ const REGION_CURRENCY = { CA: "CAD", US: "USD", GB: "GBP", IN: "INR", AU: "AUD",
   AT: "EUR", PT: "EUR", FI: "EUR", GR: "EUR" };
 const guessCurrency = () => { try { return REGION_CURRENCY[new Intl.Locale(navigator.language).maximize().region]; } catch { return undefined; } };
 const pct = n => `${Math.round(n)}%`;
+/** How much of a budget is used; masked with the figures, or it gives the amount away next to a visible limit. */
+const usedPct = n => state.hideFigures ? "••%" : pct(n);
 const signedPct = change => `${change >= 0 ? "+" : "−"}${Math.abs(Math.round(change))}%`;
 const clamp01 = x => Math.max(0, Math.min(1, x || 0));
 const badge = (name, size = "") => `<span class="badge ${size}" aria-hidden="true">${ICONS[name] ?? PERSON_ICONS[personLines()[name]] ?? (name ? "❔" : "↔️")}</span>`;
@@ -350,7 +352,7 @@ async function homeScreen(ctx) {
   const lineCards = lines.length ? lines.map(l => {
     const notes = [];
     notes.push(...stillToCome(l));
-    if (l.monthly_limit) notes.push(`${pct(l.spent / l.monthly_limit * 100)} of ${budgetMoney(l.monthly_limit)}`);
+    if (l.monthly_limit) notes.push(`${usedPct(l.spent / l.monthly_limit * 100)} of ${budgetMoney(l.monthly_limit)}`);
     let status = "";
     if (l.monthly_limit) {
       if (l.over_limit) status = `<div class="note over">Over budget by ${money(l.spent - l.monthly_limit)}</div>`;
@@ -1542,9 +1544,9 @@ async function alertsScreen(ctx) {
   if (!ctx.alive()) return;
   ctx.view.innerHTML = alerts.length ? `<div class="card flush list">${alerts.map(a => {
     const exceeded = a.level === "EXCEEDED", saving = a.level === "BEHIND" || a.level === "SHORT";
-    const title = a.level === "BEHIND" ? `Behind on savings: ${pct(a.spent / a.monthly_limit * 100)} of the target`
+    const title = a.level === "BEHIND" ? `Behind on savings: ${usedPct(a.spent / a.monthly_limit * 100)} of the target`
       : a.level === "SHORT" ? `${monthTitle(a.month)} savings finished short`
-      : exceeded ? `Over budget: ${a.budget_line}` : `${a.budget_line} at ${pct(a.spent / a.monthly_limit * 100)}`;
+      : exceeded ? `Over budget: ${a.budget_line}` : `${a.budget_line} at ${usedPct(a.spent / a.monthly_limit * 100)}`;
     const inner = `<span style="font-size:20px">${saving ? "🐷" : exceeded ? "🔴" : "🟠"}</span><div class="grow">
       <div>${esc(title)}</div>
       <div class="sub">${money(a.spent)}${saving ? " moved" : ""} of ${budgetMoney(a.monthly_limit)} · ${esc(fmtWhen(a.created_at))}</div></div>`;

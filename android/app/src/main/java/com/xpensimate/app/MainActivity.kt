@@ -104,7 +104,9 @@ import com.xpensimate.app.ui.TransactionDetailViewModel
 import com.xpensimate.app.ui.TransactionsScreen
 import com.xpensimate.app.ui.TransactionsViewModel
 import com.xpensimate.app.ui.rememberViewModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.time.YearMonth
 
 class MainActivity : ComponentActivity() {
@@ -116,6 +118,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         openAlerts.value = intent.isAlertTap()
         val app = application as XpensimateApp
+        // Before the first frame, so hidden figures never flash on screen at launch (a tiny local read).
+        HideFigures.on = runBlocking { app.settings.hideFigures.first() }
         setContent { XpensimateTheme { AppRoot(app, openAlerts) } }
     }
 
@@ -224,7 +228,10 @@ private fun MainScaffold(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { scope.launch { app.settings.setHideFigures(!HideFigures.on) } }) {
+                    IconButton(onClick = {
+                        HideFigures.on = !HideFigures.on  // at once; the save follows
+                        scope.launch { app.settings.setHideFigures(HideFigures.on) }
+                    }) {
                         Icon(if (HideFigures.on) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                             contentDescription = if (HideFigures.on) "Show figures" else "Hide figures")
                     }
